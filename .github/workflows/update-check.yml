@@ -14,6 +14,9 @@ name: Update Checker
 env:
   REPO_URL: https://github.com/julyworlds/openwrt-cudy-x6
   REPO_BRANCH: master
+  # our packages (feeds.conf.default of the tree): a change there also needs a build
+  FEED_URL: https://github.com/julyworlds/openwrt-feed
+  FEED_BRANCH: master
 
 on:
   workflow_dispatch:
@@ -30,8 +33,10 @@ jobs:
     - name: Get Commit Hash
       id: getHash
       run: |
-        git clone --depth 1 $REPO_URL -b $REPO_BRANCH .
-        echo "::set-output name=commitHash::$(git rev-parse HEAD)"
+        tree=$(git ls-remote $REPO_URL refs/heads/$REPO_BRANCH | cut -f1)
+        feed=$(git ls-remote $FEED_URL refs/heads/$FEED_BRANCH | cut -f1)
+        [ -n "$tree" ] && [ -n "$feed" ]
+        echo "commitHash=$tree-$feed" >> "$GITHUB_OUTPUT"
 
     - name: Compare Commit Hash
       id: cacheHash
